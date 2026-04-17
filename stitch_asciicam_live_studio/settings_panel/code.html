@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ASCIICAM - Settings</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "background": "#0d0f0c",
+                      "on-tertiary-fixed": "#003f43",
+                      "surface-container-high": "#1e201d",
+                      "surface": "#0d0f0c",
+                      "secondary-fixed": "#90f9a3",
+                      "tertiary": "#88f6ff",
+                      "on-primary-fixed-variant": "#0d6200",
+                      "primary-container": "#2ff801",
+                      "tertiary-fixed": "#17eefa",
+                      "outline": "#747672",
+                      "surface-container": "#181a17",
+                      "secondary-dim": "#82ea96",
+                      "on-error": "#450900",
+                      "error": "#ff7351",
+                      "on-tertiary-fixed-variant": "#005e63",
+                      "secondary-fixed-dim": "#82ea96",
+                      "on-primary-container": "#0b5800",
+                      "on-secondary-container": "#e4ffe2",
+                      "primary-fixed-dim": "#2be800",
+                      "on-tertiary-container": "#005458",
+                      "on-secondary-fixed": "#004a1e",
+                      "tertiary-container": "#17eefa",
+                      "on-tertiary": "#005d62",
+                      "inverse-surface": "#f9faf5",
+                      "outline-variant": "#474845",
+                      "surface-container-highest": "#242723",
+                      "surface-bright": "#2a2d29",
+                      "on-secondary-fixed-variant": "#006a2e",
+                      "secondary": "#90f9a3",
+                      "on-error-container": "#ffd2c8",
+                      "inverse-primary": "#106f00",
+                      "on-primary": "#0d6100",
+                      "tertiary-fixed-dim": "#00deea",
+                      "primary-dim": "#2be800",
+                      "primary-fixed": "#2ff801",
+                      "surface-container-low": "#121411",
+                      "on-primary-fixed": "#064200",
+                      "on-background": "#fcfcf8",
+                      "on-secondary": "#005f28",
+                      "surface-container-lowest": "#000000",
+                      "tertiary-dim": "#00deea",
+                      "on-surface-variant": "#aaaba7",
+                      "error-container": "#b92902",
+                      "inverse-on-surface": "#545552",
+                      "error-dim": "#d53d18",
+                      "surface-variant": "#242723",
+                      "surface-dim": "#0d0f0c",
+                      "primary": "#8eff71",
+                      "on-surface": "#fcfcf8",
+                      "surface-tint": "#8eff71",
+                      "secondary-container": "#006d2f"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0px",
+                      "lg": "0px",
+                      "xl": "0px",
+                      "full": "0px"
+              },
+              "spacing": {},
+              "fontFamily": {
+                      "headline": [
+                              "Space Grotesk"
+                      ],
+                      "body": [
+                              "Space Grotesk"
+                      ],
+                      "label": [
+                              "Space Grotesk"
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        body {
+            font-family: 'Space Grotesk', monospace;
+            background-color: theme('colors.background');
+            color: theme('colors.on-background');
+            margin: 0;
+            overflow-x: hidden;
+        }
+        
+        /* Terminal aesthetics utilities */
+        .glow-text {
+            text-shadow: 0 0 10px rgba(142, 255, 113, 0.5);
+        }
+        
+        .crt-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .scanline {
+            width: 100%;
+            height: 10px;
+            z-index: 99;
+            position: absolute;
+            pointer-events: none;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
+            background-size: 100% 4px;
+        }
+
+        /* Custom Scrollbar for Drawer */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: theme('colors.surface-container-low'); 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: theme('colors.outline-variant'); 
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: theme('colors.primary'); 
+        }
+        
+        /* Checkbox styling */
+        .terminal-checkbox {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border: 1px solid theme('colors.outline-variant');
+            background-color: theme('colors.surface-container-lowest');
+            position: relative;
+            cursor: pointer;
+        }
+        .terminal-checkbox:checked {
+            border-color: theme('colors.primary');
+            box-shadow: 0 0 5px theme('colors.primary');
+        }
+        .terminal-checkbox:checked::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 8px;
+            height: 8px;
+            background-color: theme('colors.primary');
+        }
+        
+        /* Select styling */
+        .terminal-select {
+            appearance: none;
+            background-color: theme('colors.surface-container-lowest');
+            border: none;
+            border-bottom: 1px solid theme('colors.outline');
+            color: theme('colors.on-surface');
+            padding: 8px;
+            width: 100%;
+            font-family: inherit;
+            cursor: pointer;
+            border-radius: 0;
+        }
+        .terminal-select:focus {
+            outline: none;
+            border-bottom-color: theme('colors.primary');
+            box-shadow: 0 1px 2px theme('colors.primary');
+        }
+    </style>
+</head>
+<body class="relative h-screen w-screen overflow-hidden">
+<!-- Ambient CRT Overlay -->
+<div class="crt-overlay"></div>
+<div class="scanline"></div>
+<!-- Background Camera View (Mocked with an image) -->
+<div class="absolute inset-0 z-0">
+<img alt="Cyberpunk street scene with neon lights, dark and moody atmosphere" class="w-full h-full object-cover opacity-30 mix-blend-luminosity" data-alt="Cyberpunk street scene with neon lights, dark and moody atmosphere" src="https://lh3.googleusercontent.com/aida-public/AB6AXuArxAoXnRyd5EC4O1fQxpLX1hhHl9X-GD2cxKS6pbs2hmHGDSSvzBvWwOBBLYynQDNsQV2zfMGSsuBAXmqpPPZTX4427lSRnMx2Isjf2lXGGegUZqnUau0b3N4gFlDmAAQD3A85cxSkD5k4jkNE6GzALz_TLRveZnFJmDzVVa7s7IdEkUksirgHseq6DaG5wrObc4YIjMPyDgOpIBEt5QZL-X6_cZ9NtU1belt76w-oxkhHjq1uzgreGuBR-k6TTsmyMjqIDeXzkA"/>
+<!-- ASCII Text Overlay Mockup -->
+<div class="absolute inset-0 z-10 flex items-center justify-center pointer-events-none opacity-50 mix-blend-screen overflow-hidden">
+<pre class="text-[8px] leading-[8px] text-primary whitespace-pre font-mono tracking-tighter">::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+::::::::::::::::::::::::::::::::::::-=+*#%@@@@@@@@@%#*+=-:::::::::::::::::::::::
+:::::::::::::::::::::::::::::::=+*#@@@@@@@@@@@@@@@@@@@@@@#*+=:::::::::::::::::::
+::::::::::::::::::::::::::-=*#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#*=-:::::::::::::::
+:::::::::::::::::::::::=*#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#*=::::::::::::
+::::::::::::::::::::-*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%*-:::::::::
+:::::::::::::::::-*#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#*-::::::
+:::::::::::::::+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+::::
+:::::::::::::=#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#=::
+:::::::::::-*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*-
+::::::::::=#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#
+:::::::::+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+::::::::*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+:::::::-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+:::::::%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+::::::+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+::::::@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+::::::@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+::::::@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+::::::%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+::::::+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+:::::::-@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+::::::::*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+:::::::::+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+::::::::::=#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#
+:::::::::::-*@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@*-
+:::::::::::::=#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#=::
+:::::::::::::::+#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#+::::
+:::::::::::::::::-*#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#*-::::::
+::::::::::::::::::::-*%@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@%*-:::::::::
+:::::::::::::::::::::::=*#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#*=::::::::::::
+::::::::::::::::::::::::::-=*#@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@#*=-:::::::::::::::
+:::::::::::::::::::::::::::::::=+*#@@@@@@@@@@@@@@@@@@@@@@#*+=:::::::::::::::::::
+::::::::::::::::::::::::::::::::::::-=+*#%@@@@@@@@@%#*+=-:::::::::::::::::::::::
+            </pre>
+</div>
+</div>
+<!-- Status Bar Top -->
+<div class="fixed top-0 left-0 w-full h-6 bg-surface-container-highest z-40 flex items-center justify-between px-4 text-xs font-mono text-on-surface-variant border-b border-outline-variant/20 shadow-[0_4px_10px_rgba(0,0,0,0.5)]">
+<div class="flex items-center space-x-4">
+<span class="text-primary glow-text">ASCIICAM_V1.0.4</span>
+<span>SYS_OK</span>
+<span>FPS: 60</span>
+</div>
+<div class="flex items-center space-x-4">
+<span>MEM: 1.2GB/16GB</span>
+<span id="clock">14:23:05:992</span>
+</div>
+</div>
+<!-- Top Navigation Area -->
+<header class="fixed top-6 left-0 w-full z-40 flex justify-between items-center px-6 py-3 bg-[#0d0f0c] border-b border-[#39FF14]/20">
+<div class="text-xl font-bold text-[#39FF14] tracking-tighter">ASCIICAM</div>
+<!-- Navigation Links -->
+<nav class="hidden md:flex space-x-8 font-mono uppercase tracking-[0.05em] text-sm">
+<a class="text-[#aaaba7] hover:text-[#39FF14] hover:bg-[#39FF14]/5 px-2 py-1 transition-colors duration-150" href="#">LIVE_FEED</a>
+<a class="text-[#aaaba7] hover:text-[#39FF14] hover:bg-[#39FF14]/5 px-2 py-1 transition-colors duration-150" href="#">ARCHIVE</a>
+<a class="text-[#aaaba7] hover:text-[#39FF14] hover:bg-[#39FF14]/5 px-2 py-1 transition-colors duration-150" href="#">DOCS</a>
+</nav>
+<div class="flex items-center space-x-4 text-[#39FF14]">
+<span class="material-symbols-outlined hover:text-white cursor-pointer transition-colors" data-icon="terminal">terminal</span>
+<span class="material-symbols-outlined hover:text-white cursor-pointer transition-colors" data-icon="monitor_heart">monitor_heart</span>
+<button class="md:hidden text-[#39FF14]">
+<span class="material-symbols-outlined">menu</span>
+</button>
+</div>
+</header>
+<!-- Main Canvas Area -->
+<main class="relative w-full h-full pt-[60px] pb-[80px] pl-6 pr-6 lg:pr-[300px] flex items-center justify-center z-10 pointer-events-none">
+<!-- Target Reticle Overlay -->
+<div class="absolute w-[614px] h-[614px] max-w-[80vw] max-h-[80vw] border border-primary/20 pointer-events-none">
+<div class="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-primary"></div>
+<div class="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-primary"></div>
+<div class="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-primary"></div>
+<div class="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-primary"></div>
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 bg-primary glow-text"></div>
+</div>
+</main>
+<!-- Bottom Navigation Area (Mobile Only typically, but included per JSON for 'Destination') -->
+<nav class="md:hidden fixed bottom-6 left-0 right-0 z-50 flex justify-center items-center space-x-12 w-fit mx-auto px-8 py-2 border border-[#39FF14]/30 bg-[#1e201d]/90 backdrop-blur-lg shadow-[0_0_15px_rgba(57,255,20,0.15)]">
+<a class="flex flex-col items-center justify-center text-[#aaaba7] hover:text-[#39FF14] transition-transform duration-200" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="fiber_manual_record">fiber_manual_record</span>
+<span class="font-mono text-[10px] tracking-widest">REC</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#aaaba7] hover:text-[#39FF14] transition-transform duration-200" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="photo_camera">photo_camera</span>
+<span class="font-mono text-[10px] tracking-widest">SNAP</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#aaaba7] hover:text-[#39FF14] transition-transform duration-200" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="blur_on">blur_on</span>
+<span class="font-mono text-[10px] tracking-widest">GLITCH</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#aaaba7] hover:text-[#39FF14] transition-transform duration-200" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="grid_4x4">grid_4x4</span>
+<span class="font-mono text-[10px] tracking-widest">GRID</span>
+</a>
+<a class="flex flex-col items-center justify-center text-[#aaaba7] hover:text-[#39FF14] transition-transform duration-200" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="brightness_high">brightness_high</span>
+<span class="font-mono text-[10px] tracking-widest">BRIGHT</span>
+</a>
+</nav>
+<!-- Side Settings Drawer -->
+<aside class="fixed right-0 top-0 h-full w-80 bg-[#121411]/95 backdrop-blur-md border-l border-[#39FF14]/20 shadow-[0_0_20px_rgba(57,255,20,0.1)] z-50 flex flex-col font-mono text-sm uppercase transform translate-x-0 transition-transform duration-300">
+<!-- Drawer Header -->
+<div class="px-6 py-8 border-b border-outline-variant/20 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="text-[#39FF14] font-black text-lg tracking-widest">SYSTEM</span>
+<span class="material-symbols-outlined text-[#aaaba7] hover:text-[#39FF14] cursor-pointer">close</span>
+</div>
+<div class="text-[#aaaba7] text-xs">System Operator // V.1.0.4-STABLE</div>
+</div>
+<!-- Scrollable Settings Content -->
+<div class="flex-1 overflow-y-auto px-6 py-6 space-y-10">
+<!-- Character Ramp Settings -->
+<section class="space-y-4">
+<header class="flex items-center gap-2 text-primary border-b border-primary/20 pb-2">
+<span class="material-symbols-outlined text-sm">text_format</span>
+<h3 class="font-bold tracking-widest">CHAR_RAMP</h3>
+</header>
+<div class="flex flex-col gap-3">
+<label class="flex items-center gap-3 cursor-pointer group">
+<input checked="" class="hidden peer" name="char_ramp" type="radio" value="classic"/>
+<div class="w-4 h-4 border border-outline-variant flex items-center justify-center peer-checked:border-primary peer-checked:shadow-[0_0_5px_theme('colors.primary')]">
+<div class="w-2 h-2 bg-primary hidden peer-checked:block"></div>
+</div>
+<span class="text-on-surface-variant group-hover:text-on-surface transition-colors">Classic (ASCII)</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="hidden peer" name="char_ramp" type="radio" value="blocks"/>
+<div class="w-4 h-4 border border-outline-variant flex items-center justify-center peer-checked:border-primary peer-checked:shadow-[0_0_5px_theme('colors.primary')]">
+<div class="w-2 h-2 bg-primary hidden peer-checked:block"></div>
+</div>
+<span class="text-on-surface-variant group-hover:text-on-surface transition-colors">Blocks (█▓▒░)</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="hidden peer" name="char_ramp" type="radio" value="matrix"/>
+<div class="w-4 h-4 border border-outline-variant flex items-center justify-center peer-checked:border-primary peer-checked:shadow-[0_0_5px_theme('colors.primary')]">
+<div class="w-2 h-2 bg-primary hidden peer-checked:block"></div>
+</div>
+<span class="text-on-surface-variant group-hover:text-on-surface transition-colors">Matrix (Katakana)</span>
+</label>
+<label class="flex items-center gap-3 cursor-pointer group">
+<input class="hidden peer" name="char_ramp" type="radio" value="braille"/>
+<div class="w-4 h-4 border border-outline-variant flex items-center justify-center peer-checked:border-primary peer-checked:shadow-[0_0_5px_theme('colors.primary')]">
+<div class="w-2 h-2 bg-primary hidden peer-checked:block"></div>
+</div>
+<span class="text-on-surface-variant group-hover:text-on-surface transition-colors">Braille (⠁⠂⠃⠄)</span>
+</label>
+</div>
+</section>
+<!-- Resolution Settings -->
+<section class="space-y-4">
+<header class="flex items-center gap-2 text-primary border-b border-primary/20 pb-2">
+<span class="material-symbols-outlined text-sm">aspect_ratio</span>
+<h3 class="font-bold tracking-widest">RESOLUTION</h3>
+</header>
+<div class="relative">
+<select class="terminal-select appearance-none bg-surface-container-lowest border-b border-outline text-on-surface w-full p-2 focus:border-primary focus:outline-none focus:ring-0">
+<option class="bg-surface text-on-surface" value="low">LOW (64x48)</option>
+<option class="bg-surface text-on-surface" selected="" value="medium">MEDIUM (128x96)</option>
+<option class="bg-surface text-on-surface" value="high">HIGH (256x192)</option>
+</select>
+<span class="material-symbols-outlined absolute right-2 top-2 text-outline pointer-events-none">arrow_drop_down</span>
+</div>
+</section>
+<!-- Image Processing Toggles -->
+<section class="space-y-4">
+<header class="flex items-center gap-2 text-primary border-b border-primary/20 pb-2">
+<span class="material-symbols-outlined text-sm">memory</span>
+<h3 class="font-bold tracking-widest">PROCESSING</h3>
+</header>
+<div class="flex flex-col gap-4">
+<div class="flex items-center justify-between p-3 bg-surface-container-high hover:bg-surface-variant transition-colors border border-outline-variant/40">
+<div class="flex flex-col">
+<span class="text-on-surface font-semibold">SOBEL_EDGES</span>
+<span class="text-on-surface-variant text-[10px]">Edge detection pass</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input class="sr-only peer" type="checkbox" value=""/>
+<div class="w-11 h-6 bg-surface-container-lowest peer-focus:outline-none border border-outline-variant peer-checked:border-primary peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-outline after:border-outline after:border after:h-4 after:w-4 after:transition-all peer-checked:bg-primary/20 peer-checked:after:bg-primary"></div>
+</label>
+</div>
+<div class="flex items-center justify-between p-3 bg-surface-container-high hover:bg-surface-variant transition-colors border border-outline-variant/40">
+<div class="flex flex-col">
+<span class="text-on-surface font-semibold">MEDIAPIPE_FACE</span>
+<span class="text-on-surface-variant text-[10px]">AI face enhancement</span>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox" value=""/>
+<div class="w-11 h-6 bg-surface-container-lowest peer-focus:outline-none border border-outline-variant peer-checked:border-primary peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-outline after:border-outline after:border after:h-4 after:w-4 after:transition-all peer-checked:bg-primary/20 peer-checked:after:bg-primary shadow-[0_0_10px_rgba(142,255,113,0.2)]"></div>
+</label>
+</div>
+</div>
+</section>
+<!-- Output Console Mockup -->
+<section class="mt-8">
+<div class="bg-surface-container-lowest border border-outline-variant p-3 font-mono text-[10px] text-on-surface-variant h-32 overflow-hidden relative">
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/50 to-transparent"></div>
+                    &gt; INITIALIZING...<br/>
+                    &gt; LOAD_MODULE: CHAR_RAMP_MEDIUM [OK]<br/>
+                    &gt; LOAD_MODULE: MEDIAPIPE_CORE [OK]<br/>
+                    &gt; ALLOCATING BUFFER: 128x96... [OK]<br/>
+                    &gt; STREAM ACTIVE.<br/>
+<span class="text-primary animate-pulse">_</span>
+</div>
+</section>
+</div>
+<!-- Drawer Footer (Navigation) -->
+<div class="mt-auto px-6 py-4 border-t border-outline-variant/20 bg-surface-container-low">
+<a class="flex items-center gap-3 text-[#aaaba7] hover:text-[#39FF14] hover:bg-[#1e201d] p-2 transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span>SYSTEM</span>
+</a>
+<a class="flex items-center gap-3 text-[#39FF14] bg-[#39FF14]/10 border-l-2 border-[#39FF14] p-2 hover:bg-[#1e201d] transition-colors translate-x-[-2px]" href="#">
+<span class="material-symbols-outlined" data-icon="filter_list">filter_list</span>
+<span>FILTERS</span>
+</a>
+<a class="flex items-center gap-3 text-[#aaaba7] hover:text-[#39FF14] hover:bg-[#1e201d] p-2 transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="save">save</span>
+<span>OUTPUT</span>
+</a>
+<a class="flex items-center gap-3 text-[#aaaba7] hover:text-[#39FF14] hover:bg-[#1e201d] p-2 transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="videocam">videocam</span>
+<span>DEVICES</span>
+</a>
+<div class="mt-4 pt-4 border-t border-outline-variant/20">
+<a class="flex items-center gap-3 text-error hover:text-error-dim p-2 transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="power_settings_new">power_settings_new</span>
+<span>LOGOUT</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Status Bar Bottom -->
+<div class="fixed bottom-0 left-0 w-full h-6 bg-surface-container-highest z-40 flex items-center justify-between px-4 text-xs font-mono text-on-surface-variant border-t border-outline-variant/20">
+<div class="flex items-center space-x-4">
+<span class="text-primary flex items-center gap-1"><span class="w-2 h-2 rounded-none bg-primary animate-pulse"></span> REC_READY</span>
+</div>
+<div class="flex items-center space-x-4">
+<span>RES: 128x96</span>
+<span>PING: 12ms</span>
+</div>
+</div>
+</body></html>

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ASCIICAM — Live ASCII Camera Feed</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect fill='%230d0f0c' width='32' height='32'/><text x='4' y='26' font-size='26' fill='%238eff71'>A</text></svg>"/>
+  <meta name="description" content="Real-time ASCII art webcam converter. Transform your camera feed into live ASCII characters with color, edge detection, and AI segmentation."/>
+
+  <!-- Google Fonts: Space Grotesk + Material Symbols -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+  <!-- html2canvas (for PNG export) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- CRT Scanline Overlay -->
+  <div class="crt-overlay"></div>
+
+  <!-- ============================================================
+       SPLASH SCREEN — Camera Permission Request
+       ============================================================ -->
+  <div id="splashScreen">
+    <div class="splash-dust"></div>
+    <div class="splash-gradient"></div>
+    <div class="splash-card">
+      <!-- Terminal Header -->
+      <div class="splash-header">
+        <div class="splash-header-left">
+          <div class="splash-header-dot"></div>
+          <span class="splash-header-label">SYS_REQ // PORT_8080</span>
+        </div>
+        <span class="splash-header-status" id="splashStatus">[ AWAITING_I/O ]</span>
+      </div>
+
+      <!-- Card Body -->
+      <div class="splash-body">
+        <div class="splash-title-group">
+          <h1 class="splash-title">Init_Hardware</h1>
+          <p class="splash-subtitle">ASCIICAM requires direct feed access to compile real-time topological data matrices.</p>
+        </div>
+
+        <!-- Preview Area -->
+        <div class="splash-preview">
+          <div class="splash-noise">
+            <pre>...:::-===+**###%%%@@@%%%###**+===-:::...
+..::-==+*##%%@@@@@@@@@@@@@@%%##*+==-::..
+.:-=+*#%%@@@@@@@@@@@@@@@@@@@@@@%%#*+=-:.
+.-=+*#%@@@@@@@@@@@%%%%@@@@@@@@@@@%#*+=-.
+-==*#%@@@@@@@@@%#*++++*#%@@@@@@@@@%#*==-
+==+*#%@@@@@@@@%*=-::::-=*%@@@@@@@@%*+==
+++*#%%@@@@@@@%*=::::::::=*%@@@@@@@%%*++
+++*#%%@@@@@@@%*+-::::::-+*%@@@@@@@%%*++
+==+*#%@@@@@@@@%*=-::::-=*%@@@@@@@@%*+==
+-==*#%@@@@@@@@@%#*++++*#%@@@@@@@@@%#*==-
+.-=+*#%@@@@@@@@@@@%%%%@@@@@@@@@@@%#*+=-.
+.:-=+*#%%@@@@@@@@@@@@@@@@@@@@@@%%#*+=-:.
+..::-==+*##%%@@@@@@@@@@@@@@%%##*+==-::..
+...:::-===+**###%%%@@@%%%###**+===-:::...</pre>
+          </div>
+          <div class="splash-overlay">
+            <span class="material-symbols-outlined">videocam</span>
+            <div class="splash-status-badge">
+              <span id="splashFeedStatus">Feed_Offline</span>
+            </div>
+          </div>
+          <div class="corner-bracket tl"></div>
+          <div class="corner-bracket tr"></div>
+          <div class="corner-bracket bl"></div>
+          <div class="corner-bracket br"></div>
+        </div>
+
+        <!-- Error Message -->
+        <div class="splash-error" id="splashError">
+          &#9888; Camera access denied. Please allow camera permissions and refresh.
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="splash-actions">
+          <button class="btn-grant" id="btnGrant">Grant Access</button>
+        </div>
+      </div>
+
+      <!-- Terminal Footer -->
+      <div class="splash-footer">
+        <span>V.1.0.4-STABLE</span>
+        <span>ENC: RSA-4096</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ============================================================
+       MAIN APP (hidden until camera is granted)
+       ============================================================ -->
+  <div id="appContainer">
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <div class="status-bar-left">
+        <span class="sys-online">SYS: ONLINE</span>
+        <span id="statusLatency">LATENCY: —</span>
+        <span id="statusFps">FPS: 0</span>
+      </div>
+      <div class="status-bar-right">
+        <span id="statusMem">MEM: —</span>
+        <span id="statusClock">00:00:00</span>
+      </div>
+    </div>
+
+    <!-- Desktop Nav Bar -->
+    <nav class="nav-bar">
+      <div class="nav-brand">ASCIICAM</div>
+      <div class="nav-links">
+        <a href="#" class="nav-link active">LIVE_FEED</a>
+      </div>
+      <div class="nav-actions">
+        <button title="Settings" id="btnOpenSettings">
+          <span class="material-symbols-outlined">tune</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Header -->
+    <div class="mobile-header">
+      <div class="mobile-header-brand">ASCIICAM</div>
+      <button class="mobile-header-badge" id="btnMobileSettings">
+        <span class="material-symbols-outlined" style="font-size:16px;vertical-align:middle;">tune</span>
+        CONFIG
+      </button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- ASCII Viewport -->
+      <div class="ascii-viewport">
+        <div class="ascii-glow"></div>
+        <div class="ascii-frame" id="asciiFrame">
+          <div class="frame-corner tl"></div>
+          <div class="frame-corner tr"></div>
+          <div class="frame-corner bl"></div>
+          <div class="frame-corner br"></div>
+          <div class="rec-indicator">
+            <div class="rec-dot"></div>
+            <span class="rec-label">REC</span>
+          </div>
+          <pre id="asciiOutput"></pre>
+          <div class="crosshair">
+            <div class="crosshair-h"></div>
+            <div class="crosshair-v"></div>
+          </div>
+        </div>
+
+        <!-- Floating Toolbar (Desktop) -->
+        <div class="floating-toolbar" id="floatingToolbar">
+          <!-- Density -->
+          <div class="toolbar-group">
+            <span class="toolbar-label">DENS</span>
+            <input type="range" class="density-slider" id="densitySlider" min="40" max="160" value="80"/>
+            <span class="density-value" id="densityValue">80</span>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <!-- Toggles -->
+          <div class="toolbar-group">
+            <button class="btn-download secondary" id="themeBtnToggle" style="min-width: 90px; justify-content: center;">
+              <span>THEME: GRN</span>
+            </button>
+            <label class="toggle-check">
+              <input type="checkbox" id="invertToggle"/>
+              <div class="toggle-box"><div class="toggle-box-inner"></div></div>
+              <span class="toggle-text">INVERT</span>
+            </label>
+          </div>
+
+          <div class="toolbar-divider"></div>
+
+          <!-- Downloads -->
+          <div class="toolbar-group">
+            <button class="btn-download primary" id="btnPng">
+              <span class="material-symbols-outlined">image</span>
+              <span>PNG</span>
+            </button>
+            <button class="btn-download secondary" id="btnTxt">
+              <span class="material-symbols-outlined">description</span>
+              <span>TXT</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side Panel (Desktop) -->
+      <aside class="side-panel" id="sidePanel">
+        <div class="panel-header">
+          <div class="panel-title">CONFIG_MENU</div>
+          <div class="panel-meta">System Operator</div>
+          <div class="panel-version">V.1.0.4-STABLE</div>
+        </div>
+
+        <div class="panel-content">
+          <!-- Character Ramp -->
+          <section class="panel-section">
+            <div class="panel-section-header">
+              <span class="material-symbols-outlined">text_format</span>
+              <h3>CHAR_RAMP</h3>
+            </div>
+            <div class="ramp-options" id="rampOptions">
+              <label class="ramp-option">
+                <input type="radio" name="charRamp" value="classic" checked/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Classic (ASCII)</span>
+              </label>
+              <label class="ramp-option">
+                <input type="radio" name="charRamp" value="blocks"/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Blocks (█▓▒░)</span>
+              </label>
+              <label class="ramp-option">
+                <input type="radio" name="charRamp" value="matrix"/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Matrix (01@#)</span>
+              </label>
+              <label class="ramp-option">
+                <input type="radio" name="charRamp" value="braille"/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Braille (⠁⠂⠃⠄)</span>
+              </label>
+            </div>
+          </section>
+
+          <!-- Theme -->
+          <section class="panel-section">
+            <div class="panel-section-header">
+              <span class="material-symbols-outlined">palette</span>
+              <h3>THEME_SELECT</h3>
+            </div>
+            <div class="ramp-options" id="themeOptions">
+              <label class="ramp-option">
+                <input type="radio" name="appTheme" value="green" checked/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Matrix Green</span>
+              </label>
+              <label class="ramp-option">
+                <input type="radio" name="appTheme" value="amber"/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Retro Amber</span>
+              </label>
+              <label class="ramp-option">
+                <input type="radio" name="appTheme" value="cyan"/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Deep Cyan</span>
+              </label>
+              <label class="ramp-option">
+                <input type="radio" name="appTheme" value="truecolor"/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">True Color (RGB)</span>
+              </label>
+            </div>
+          </section>
+
+          <!-- Density -->
+          <section class="panel-section">
+            <div class="panel-section-header">
+              <span class="material-symbols-outlined">aspect_ratio</span>
+              <h3>DENSITY</h3>
+            </div>
+            <div class="panel-density">
+              <div class="panel-density-row">
+                <span class="toolbar-label" style="font-size:10px;">40</span>
+                <input type="range" class="panel-slider" id="panelDensitySlider" min="40" max="160" value="80"/>
+                <span class="toolbar-label" style="font-size:10px;">160</span>
+              </div>
+              <div style="text-align:center;">
+                <span class="density-value" id="panelDensityValue" style="font-size:14px;">80 cols</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Processing -->
+          <section class="panel-section">
+            <div class="panel-section-header">
+              <span class="material-symbols-outlined">memory</span>
+              <h3>PROCESSING</h3>
+            </div>
+
+          </section>
+
+          <!-- Console -->
+          <section class="panel-section">
+            <div class="console-log" id="consoleLog">
+              <div class="console-glow-line"></div>
+              <div id="consoleText">
+&gt; INITIALIZING...<br/>
+&gt; ASCIICAM V.1.0.4-STABLE<br/>
+&gt; AWAITING CAMERA STREAM...<br/>
+              </div>
+              <span class="console-cursor">_</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- Panel Footer -->
+        <div class="panel-footer">
+          <button class="panel-nav-item active">
+            <span class="material-symbols-outlined">filter_list</span>
+            <span>FILTERS</span>
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Mobile Toolbar -->
+    <div class="mobile-toolbar" id="mobileToolbar">
+      <div class="mobile-density-row">
+        <span class="toolbar-label">DENSITY</span>
+        <input type="range" class="density-slider" id="mobileDensitySlider" min="40" max="160" value="80" style="flex:1;"/>
+        <span class="density-value" id="mobileDensityValue">80</span>
+      </div>
+      <div class="mobile-controls">
+        <div class="mobile-toggles">
+          <button class="mobile-toggle-btn" id="mobileThemeBtn" style="width:auto;padding:0 8px;">THM: GRN</button>
+          <button class="mobile-toggle-btn" id="mobileInvertBtn">INV</button>
+        </div>
+        <div class="mobile-downloads">
+          <button class="btn-download primary" id="mobileBtnPng" style="padding:4px 8px;font-size:10px;">
+            <span class="material-symbols-outlined" style="font-size:12px;">image</span>PNG
+          </button>
+          <button class="btn-download secondary" id="mobileBtnTxt" style="padding:4px 8px;font-size:10px;">
+            <span class="material-symbols-outlined" style="font-size:12px;">description</span>TXT
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav">
+      <button class="mobile-nav-item" id="mobileNavSnap">
+        <span class="material-symbols-outlined">photo_camera</span>
+        <span>SNAP</span>
+      </button>
+      <button class="mobile-nav-item active" id="mobileNavLive">
+        <span class="material-symbols-outlined">blur_on</span>
+        <span>LIVE</span>
+      </button>
+      <button class="mobile-nav-item" id="mobileNavGrid">
+        <span class="material-symbols-outlined">grid_4x4</span>
+        <span>RAMP</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Settings Overlay (Mobile) -->
+  <div class="settings-overlay" id="settingsOverlay">
+    <div class="settings-backdrop" id="settingsBackdrop"></div>
+    <div class="settings-drawer" id="settingsDrawer">
+      <div class="panel-header">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="panel-title" style="margin-bottom:0">SYSTEM</span>
+          <button id="btnCloseSettings" style="background:none;border:none;cursor:pointer;color:var(--on-surface-variant);">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <div class="panel-meta" style="margin-top:4px;">System Operator // V.1.0.4-STABLE</div>
+      </div>
+
+      <div class="panel-content">
+        <!-- Ramp -->
+        <section class="panel-section">
+          <div class="panel-section-header">
+            <span class="material-symbols-outlined">text_format</span>
+            <h3>CHAR_RAMP</h3>
+          </div>
+          <div class="ramp-options" id="drawerRampOptions">
+            <label class="ramp-option">
+              <input type="radio" name="drawerCharRamp" value="classic" checked/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Classic (ASCII)</span>
+            </label>
+            <label class="ramp-option">
+              <input type="radio" name="drawerCharRamp" value="blocks"/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Blocks (█▓▒░)</span>
+            </label>
+            <label class="ramp-option">
+              <input type="radio" name="drawerCharRamp" value="matrix"/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Matrix (01@#)</span>
+            </label>
+            <label class="ramp-option">
+              <input type="radio" name="drawerCharRamp" value="braille"/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Braille (⠁⠂⠃⠄)</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Theme -->
+        <section class="panel-section">
+          <div class="panel-section-header">
+            <span class="material-symbols-outlined">palette</span>
+            <h3>THEME_SELECT</h3>
+          </div>
+          <div class="ramp-options" id="drawerThemeOptions">
+            <label class="ramp-option">
+              <input type="radio" name="drawerAppTheme" value="green" checked/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Matrix Green</span>
+            </label>
+            <label class="ramp-option">
+              <input type="radio" name="drawerAppTheme" value="amber"/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Retro Amber</span>
+            </label>
+            <label class="ramp-option">
+              <input type="radio" name="drawerAppTheme" value="cyan"/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Deep Cyan</span>
+            </label>
+            <label class="ramp-option">
+              <input type="radio" name="drawerAppTheme" value="truecolor"/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">True Color (RGB)</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Processing -->
+        <section class="panel-section">
+          <div class="panel-section-header">
+            <span class="material-symbols-outlined">memory</span>
+            <h3>PROCESSING</h3>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-info">
+              <span class="switch-label">INVERT</span>
+              <span class="switch-desc">Flip brightness map</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="drawerInvertToggle"/>
+              <div class="switch-track"><div class="switch-thumb"></div></div>
+            </label>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden camera/canvas elements -->
+  <video id="cameraVideo" autoplay playsinline muted></video>
+  <canvas id="captureCanvas"></canvas>
+
+  <!-- App Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
