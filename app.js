@@ -22,6 +22,10 @@
     ramp: 'classic',
     theme: 'green',
     invert: false,
+    mirror: false,
+    enhance: true,
+    videoFilter: 'none',
+    paused: false,
 
     stream: null,
     animFrameId: null,
@@ -29,7 +33,8 @@
     frameInterval: 1000 / 30,  // target 30fps
     fpsCounter: 0,
     fpsTimestamp: 0,
-    currentFps: 0
+    currentFps: 0,
+    lastComputeMs: 0
   };
 
   // ────────────────────────────────────────────
@@ -93,13 +98,26 @@
 
     // Drawer toggles
     drawerInvertToggle:    $('#drawerInvertToggle'),
+    drawerMirrorToggle:    $('#drawerMirrorToggle'),
+    drawerEnhanceToggle:   $('#drawerEnhanceToggle'),
+
+    // Panel toggles
+    panelMirrorToggle:     $('#panelMirrorToggle'),
+    panelEnhanceToggle:    $('#panelEnhanceToggle'),
+
+    // Desktop Filter anchor
+    btnScrollToFilters:    $('#btnScrollToFilters'),
+    videoFiltersSection:   $('#videoFiltersSection'),
 
     // Console
     consoleText: $('#consoleText'),
 
     // Mobile nav
-    mobileNavSnap: $('#mobileNavSnap'),
-    mobileNavGrid: $('#mobileNavGrid'),
+    mobileNavSnap:     $('#mobileNavSnap'),
+    mobileNavLive:     $('#mobileNavLive'),
+    mobileNavLiveIcon: $('#mobileNavLiveIcon'),
+    mobileNavLiveText: $('#mobileNavLiveText'),
+    mobileNavGrid:     $('#mobileNavGrid'),
   };
 
   const ctx = els.canvas.getContext('2d', { willReadFrequently: true });
@@ -179,6 +197,11 @@
   }
 
   function renderLoop(timestamp) {
+    if (state.paused) {
+      state.animFrameId = requestAnimationFrame(renderLoop);
+      return;
+    }
+
     state.animFrameId = requestAnimationFrame(renderLoop);
 
     const elapsed = timestamp - state.lastFrameTime;
@@ -194,7 +217,22 @@
       els.statusFps.textContent = 'FPS: ' + state.currentFps;
     }
 
+    const t0 = performance.now();
     processFrame();
+    state.lastComputeMs = performance.now() - t0;
+  }
+
+  function buildFilterString() {
+    let f = '';
+    if (state.videoFilter === 'grayscale') f += 'grayscale(1) ';
+    else if (state.videoFilter === 'sepia') f += 'sepia(1) contrast(1.2) ';
+    else if (state.videoFilter === 'invert') f += 'invert(1) ';
+
+    if (state.enhance) {
+      f += 'contrast(1.2) brightness(1.1) saturate(1.2)';
+    }
+
+    return f.trim() || 'none';
   }
 
   function processFrame() {
@@ -210,10 +248,19 @@
     els.canvas.height = rows;
 
     // Apply filters for higher quality output
-    ctx.filter = 'contrast(1.2) brightness(1.1) saturate(1.2)';
+    ctx.filter = buildFilterString();
 
+    if (state.mirror) {
+      ctx.translate(cols, 0);
+      ctx.scale(-1, 1);
+    }
+    
     // Draw video frame to canvas, downsampled
     ctx.drawImage(video, 0, 0, cols, rows);
+    
+    if (state.mirror) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
 
     let imageData = ctx.getImageData(0, 0, cols, rows);
     let pixels = imageData.data;
@@ -231,6 +278,9 @@
   // ────────────────────────────────────────────
   // 4. ASCII CONVERTER
   // ────────────────────────────────────────────
+  const _HSL = { h: 0, s: 0, l: 0 };
+  const CHAR_MAP = { ' ': '&nbsp;', '<': '&lt;', '>': '&gt;', '&': '&amp;' };
+
   function renderAsciiFrame(pixels, cols, rows, ramp, rampLen) {
     const isTruecolor = (state.theme === 'truecolor');
     let output = '';
@@ -249,20 +299,18 @@
         let ch = ramp[charIdx];
         
         if (isTruecolor) {
-          // Escape HTML for truecolor
-          if (ch === ' ') ch = '&nbsp;';
-          if (ch === '<') ch = '&lt;';
-          if (ch === '>') ch = '&gt;';
+          // Escape HTML safely
+          ch = CHAR_MAP[ch] || ch;
 
-          const hsl = rgbToHsl(r, g, b);
-          let sat = Math.min(hsl.s * 1.4, 100);
-          let lit = Math.max(hsl.l, 25);
+          rgbToHsl(r, g, b, _HSL);
+          let sat = Math.min(_HSL.s * 1.4, 100);
+          let lit = Math.max(_HSL.l, 25);
           
           // Color quantizer to reduce color space layout overhead
           sat = Math.round(sat / 10) * 10;
           lit = Math.round(lit / 10) * 10;
           
-          output += `<span style="color:hsl(${hsl.h}, ${sat}%, ${lit}%)">${ch}</span>`;
+          output += `<span style="color:hsl(${_HSL.h}, ${sat}%, ${lit}%)">${ch}</span>`;
         } else {
           output += ch;
         }
@@ -286,7 +334,7 @@
     return r * 0.299 + g * 0.587 + b * 0.114;
   }
 
-  function rgbToHsl(r, g, b) {
+  function rgbToHsl(r, g, b, outObj) {
     r /= 255; g /= 255; b /= 255;
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
     let h = 0, s = 0, l = (max + min) / 2;
@@ -300,11 +348,9 @@
     }
 
     // Bin Hue to 10-degree increments to drastically reduce DOM node churn
-    return {
-      h: Math.round(h * 36) * 10,
-      s: Math.round(s * 100),
-      l: Math.round(l * 100)
-    };
+    outObj.h = Math.round(h * 36) * 10;
+    outObj.s = Math.round(s * 100);
+    outObj.l = Math.round(l * 100);
   }
 
 
@@ -382,6 +428,21 @@
         if (els.drawerInvertToggle) els.drawerInvertToggle.checked = value;
         if (els.mobileInvertBtn) els.mobileInvertBtn.classList.toggle('active', value);
         break;
+      case 'mirror':
+        if (els.panelMirrorToggle) els.panelMirrorToggle.checked = value;
+        if (els.drawerMirrorToggle) els.drawerMirrorToggle.checked = value;
+        break;
+      case 'enhance':
+        if (els.panelEnhanceToggle) els.panelEnhanceToggle.checked = value;
+        if (els.drawerEnhanceToggle) els.drawerEnhanceToggle.checked = value;
+        break;
+      case 'paused':
+        if (els.mobileNavLiveIcon) {
+          els.mobileNavLiveIcon.textContent = value ? 'play_circle' : 'pause_circle';
+          els.mobileNavLiveText.textContent = value ? 'PLAY' : 'PAUSE';
+          els.mobileNavLive.classList.toggle('active', !value);
+        }
+        break;
     }
   }
 
@@ -411,8 +472,21 @@
     // Sync radios (drawer)
     const drawerRadios = document.querySelectorAll('input[name="drawerAppTheme"]');
     drawerRadios.forEach(r => r.checked = (r.value === theme));
-    
     logConsole('THEME: ' + theme.toUpperCase());
+  }
+
+  function syncVideoFilter(filter) {
+    state.videoFilter = filter;
+    
+    // Sync desktop panel
+    const desktopRadios = document.querySelectorAll('input[name="videoFilter"]');
+    desktopRadios.forEach(r => r.checked = (r.value === filter));
+    
+    // Sync drawer
+    const drawerRadios = document.querySelectorAll('input[name="drawerVideoFilter"]');
+    drawerRadios.forEach(r => r.checked = (r.value === filter));
+
+    logConsole('FILTER: ' + filter.toUpperCase());
   }
 
   function cycleTheme() {
@@ -458,6 +532,12 @@
 
     // --- Drawer toggles ---
     if (els.drawerInvertToggle) els.drawerInvertToggle.addEventListener('change', (e) => syncToggle('invert', e.target.checked));
+    if (els.drawerMirrorToggle) els.drawerMirrorToggle.addEventListener('change', (e) => syncToggle('mirror', e.target.checked));
+    if (els.drawerEnhanceToggle) els.drawerEnhanceToggle.addEventListener('change', (e) => syncToggle('enhance', e.target.checked));
+
+    // --- Panel toggles (new) ---
+    if (els.panelMirrorToggle) els.panelMirrorToggle.addEventListener('change', (e) => syncToggle('mirror', e.target.checked));
+    if (els.panelEnhanceToggle) els.panelEnhanceToggle.addEventListener('change', (e) => syncToggle('enhance', e.target.checked));
 
     // --- Mobile toggle buttons ---
     if (els.mobileThemeBtn) els.mobileThemeBtn.addEventListener('click', cycleTheme);
@@ -491,6 +571,20 @@
       });
     });
 
+    // --- Video Filter radios (desktop panel) ---
+    document.querySelectorAll('input[name="videoFilter"]').forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        if (e.target.checked) syncVideoFilter(e.target.value);
+      });
+    });
+
+    // --- Video Filter radios (drawer) ---
+    document.querySelectorAll('input[name="drawerVideoFilter"]').forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        if (e.target.checked) syncVideoFilter(e.target.value);
+      });
+    });
+
     // --- Download buttons ---
     els.btnPng.addEventListener('click', downloadPng);
     els.btnTxt.addEventListener('click', downloadTxt);
@@ -498,7 +592,12 @@
     els.mobileBtnTxt.addEventListener('click', downloadTxt);
 
     // --- Mobile snap = download PNG ---
-    els.mobileNavSnap.addEventListener('click', downloadPng);
+    if (els.mobileNavSnap) els.mobileNavSnap.addEventListener('click', downloadPng);
+
+    // --- Mobile Live (Play/Pause) ---
+    if (els.mobileNavLive) {
+      els.mobileNavLive.addEventListener('click', () => syncToggle('paused', !state.paused));
+    }
 
     // --- Mobile grid = cycle ramps ---
     els.mobileNavGrid.addEventListener('click', () => {
@@ -509,10 +608,19 @@
     });
 
     // --- Settings overlay ---
-    els.btnOpenSettings.addEventListener('click', openSettings);
-    els.btnMobileSettings.addEventListener('click', openSettings);
-    els.btnCloseSettings.addEventListener('click', closeSettings);
-    els.settingsBackdrop.addEventListener('click', closeSettings);
+    if (els.btnOpenSettings) els.btnOpenSettings.addEventListener('click', openSettings);
+    if (els.btnMobileSettings) els.btnMobileSettings.addEventListener('click', openSettings);
+    if (els.btnCloseSettings) els.btnCloseSettings.addEventListener('click', closeSettings);
+    if (els.settingsBackdrop) els.settingsBackdrop.addEventListener('click', closeSettings);
+
+    // --- Desktop Filters Anchor ---
+    if (els.btnScrollToFilters) {
+      els.btnScrollToFilters.addEventListener('click', () => {
+        if (els.videoFiltersSection) {
+          els.videoFiltersSection.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    }
   }
 
   function openSettings() {
@@ -541,7 +649,9 @@
     } else {
       els.statusMem.textContent = 'MEM: N/A';
     }
-    els.statusLatency.textContent = 'LATENCY: ' + Math.round(state.frameInterval) + 'ms';
+    let latencyDisplay = Math.round(state.lastComputeMs);
+    if (latencyDisplay < 1) latencyDisplay = '<1';
+    els.statusLatency.textContent = 'LATENCY: ' + latencyDisplay + 'ms';
   }
 
   // ────────────────────────────────────────────

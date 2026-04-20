@@ -290,6 +290,57 @@
               <h3>PROCESSING</h3>
             </div>
 
+            <div class="switch-row">
+              <div class="switch-info">
+                <span class="switch-label">MIRROR FEED</span>
+                <span class="switch-desc">Flip horizontal axis</span>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="panelMirrorToggle"/>
+                <div class="switch-track"><div class="switch-thumb"></div></div>
+              </label>
+            </div>
+
+            <div class="switch-row">
+              <div class="switch-info">
+                <span class="switch-label">ENHANCE</span>
+                <span class="switch-desc">Boost contrast/saturation</span>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="panelEnhanceToggle" checked/>
+                <div class="switch-track"><div class="switch-thumb"></div></div>
+              </label>
+            </div>
+          </section>
+
+          <!-- Video Filters -->
+          <section class="panel-section" id="videoFiltersSection">
+            <div class="panel-section-header">
+              <span class="material-symbols-outlined">filter_b_and_w</span>
+              <h3>VIDEO_FILTERS</h3>
+            </div>
+            <div class="ramp-options" id="filterOptions">
+              <label class="ramp-option">
+                <input type="radio" name="videoFilter" value="none" checked/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Normal (Raw)</span>
+              </label>
+              <label class="ramp-option">
+                <input type="radio" name="videoFilter" value="grayscale"/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Grayscale</span>
+              </label>
+              <label class="ramp-option">
+                <input type="radio" name="videoFilter" value="sepia"/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Sepia Overdrive</span>
+              </label>
+              <label class="ramp-option">
+                <input type="radio" name="videoFilter" value="invert"/>
+                <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+                <span class="ramp-option-text">Harsh Invert</span>
+              </label>
+            </div>
           </section>
 
           <!-- Console -->
@@ -308,7 +359,7 @@
 
         <!-- Panel Footer -->
         <div class="panel-footer">
-          <button class="panel-nav-item active">
+          <button class="panel-nav-item active" id="btnScrollToFilters">
             <span class="material-symbols-outlined">filter_list</span>
             <span>FILTERS</span>
           </button>
@@ -346,8 +397,8 @@
         <span>SNAP</span>
       </button>
       <button class="mobile-nav-item active" id="mobileNavLive">
-        <span class="material-symbols-outlined">blur_on</span>
-        <span>LIVE</span>
+        <span class="material-symbols-outlined" id="mobileNavLiveIcon">pause_circle</span>
+        <span id="mobileNavLiveText">PAUSE</span>
       </button>
       <button class="mobile-nav-item" id="mobileNavGrid">
         <span class="material-symbols-outlined">grid_4x4</span>
@@ -446,6 +497,58 @@
             <label class="toggle-switch">
               <input type="checkbox" id="drawerInvertToggle"/>
               <div class="switch-track"><div class="switch-thumb"></div></div>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-info">
+              <span class="switch-label">MIRROR FEED</span>
+              <span class="switch-desc">Flip horizontal axis</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="drawerMirrorToggle"/>
+              <div class="switch-track"><div class="switch-thumb"></div></div>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-info">
+              <span class="switch-label">ENHANCE</span>
+              <span class="switch-desc">Boost contrast/saturation</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="drawerEnhanceToggle" checked/>
+              <div class="switch-track"><div class="switch-thumb"></div></div>
+            </label>
+          </div>
+        </section>
+
+        <!-- Video Filters -->
+        <section class="panel-section">
+          <div class="panel-section-header">
+            <span class="material-symbols-outlined">filter_b_and_w</span>
+            <h3>VIDEO_FILTERS</h3>
+          </div>
+          <div class="ramp-options" id="drawerFilterOptions">
+            <label class="ramp-option">
+              <input type="radio" name="drawerVideoFilter" value="none" checked/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Normal (Raw)</span>
+            </label>
+            <label class="ramp-option">
+              <input type="radio" name="drawerVideoFilter" value="grayscale"/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Grayscale</span>
+            </label>
+            <label class="ramp-option">
+              <input type="radio" name="drawerVideoFilter" value="sepia"/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Sepia Overdrive</span>
+            </label>
+            <label class="ramp-option">
+              <input type="radio" name="drawerVideoFilter" value="invert"/>
+              <div class="ramp-radio"><div class="ramp-radio-inner"></div></div>
+              <span class="ramp-option-text">Harsh Invert</span>
             </label>
           </div>
         </section>
