@@ -145,18 +145,24 @@
     els.splashError.classList.remove('visible');
 
     try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera API not available (requires HTTPS or localhost).');
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }
       });
       state.stream = stream;
       els.video.srcObject = stream;
 
-      // Wait for video to be ready
-      await new Promise((resolve) => {
+      // Wait for video to be ready and playing
+      await new Promise((resolve, reject) => {
         els.video.onloadedmetadata = () => {
-          els.video.play();
-          resolve();
+          els.video.play()
+            .then(resolve)
+            .catch(reject);
         };
+        els.video.onerror = (e) => reject(new Error('Video element error: ' + (els.video.error ? els.video.error.message : 'Unknown')));
       });
 
       els.splashStatus.textContent = '[ CONNECTED ]';
@@ -179,6 +185,7 @@
 
     } catch (err) {
       console.error('Camera access denied:', err);
+      els.splashError.innerHTML = '&#9888; Error: ' + err.message;
       els.splashError.classList.add('visible');
       els.splashStatus.textContent = '[ ERROR ]';
       els.splashFeedStatus.textContent = 'Feed_Denied';
